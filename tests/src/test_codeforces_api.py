@@ -3,7 +3,14 @@ from unittest.mock import Mock
 import pytest
 import requests
 
-from codeforces.src.codeforces_api.api import CodeForcesApi, REQUEST_TIMEOUT, VERIFY_TLS
+from codeforces.src.codeforces_api.api import (
+    CodeForcesApi,
+    CodeForcesApiError,
+    REQUEST_HEADERS,
+    REQUEST_TIMEOUT,
+    VERIFY_TLS,
+    format_exception,
+)
 
 
 def test_get_uses_proxies_from_environment(monkeypatch):
@@ -33,6 +40,58 @@ def test_get_uses_proxies_from_environment(monkeypatch):
     }
     assert request_arguments["timeout"] == REQUEST_TIMEOUT
     assert request_arguments["verify"] is VERIFY_TLS is False
+    assert request_arguments["headers"] == REQUEST_HEADERS
+    assert request_arguments["headers"]["Accept"] == "application/json"
+    assert request_arguments["headers"]["User-Agent"].startswith("Mozilla/5.0")
+
+
+def test_get_users_contests_keeps_successes_and_reports_errors(monkeypatch):
+    students = [Mock(nick_name="successful"), Mock(nick_name="failed")]
+    client = CodeForcesApi()
+
+    def get_user_contests(student):
+        if student.nick_name == "failed":
+            raise requests.Timeout("proxy timed out")
+        return [{"contestName": "Round 1"}]
+
+    monkeypatch.setattr(client, "get_user_contests", get_user_contests)
+
+    result = client.get_users_contests(students)
+
+    assert result.contests == {"successful": [{"contestName": "Round 1"}]}
+    assert result.errors == {"failed": "Timeout: proxy timed out"}
+    assert result.successful == 1
+    assert result.total == 2
+
+
+def test_get_user_contests_reports_codeforces_http_error(monkeypatch):
+    client = CodeForcesApi()
+    student = Mock(nick_name="failed")
+    response = Mock(
+        status_code=503,
+        reason="Codeforces is unavailable",
+        headers={"Server": "cloudflare", "CF-RAY": "ray-id"},
+        text="<html> Service   unavailable </html>",
+    )
+    monkeypatch.setattr(client, "_get", Mock(return_value=response))
+
+    with pytest.raises(
+        CodeForcesApiError,
+        match="HTTP 503: Codeforces is unavailable.*Server=cloudflare.*CF-RAY=ray-id",
+    ):
+        client.get_user_contests(student)
+
+
+def test_format_exception_redacts_proxy_credentials():
+    error = requests.exceptions.ProxyError(
+        "Cannot connect to http://proxy-user:secret@proxy.example:3128"
+    )
+
+    message = format_exception(error)
+
+    assert "proxy-user" not in message
+    assert "secret" not in message
+    assert "http://***@proxy.example:3128" in message
 
 
 def test_get_method(codeforces_client):
@@ -85,7 +144,7 @@ def test_get_users_contests(codeforces_client, db_client):
     students = db_client.students
     # todo: why not just len(students) ???
     total = len({student.nick_name for student in students})
-    users_contests = codeforces_client.get_users_contests(students).values()
+    users_contests = codeforces_client.get_users_contests(students).contests.values()
 
     assert len(users_contests) == total
 

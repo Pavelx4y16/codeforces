@@ -1,52 +1,54 @@
+import logging
+from concurrent.futures import ThreadPoolExecutor
+
 from dash.dependencies import Input, Output, State
-from dash import ctx
+from dash import ctx, no_update
 
 import settings
-from codeforces.src.codeforces_api.api import CodeForcesApi
+from codeforces.src.codeforces_api.api import CodeForcesApi, format_exception
 from codeforces.src.database.data_base import DbClient
 from codeforces.src.database.data_classes import Student
 from codeforces.src.utils.dash_utils import show_panel, hide_panel, ComponentIds
+from codeforces.src.utils.update_status import ContestUpdateStatus
 from codeforces.src.views.city_table import create_students_table
 
+logger = logging.getLogger(__name__)
 db_client = DbClient(url=settings.cities_path)
 codeforces_client = CodeForcesApi()
+contest_update_status = ContestUpdateStatus()
+contest_update_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="contest-update")
+codeforces_client.attach(contest_update_status)
 
 
 def register_callbacks(app):
-    # attach Progress Bar for 'Update Contests' button
-    codeforces_client.attach(app.layout[ComponentIds.UPDATE_CONTESTS_PROGRESS_BAR.value])
-
     @app.callback(Output(component_id=ComponentIds.UPDATE_CONTESTS_PROGRESS_BAR.value, component_property='value'),
-                  Input(component_id=ComponentIds.UPDATE_CONTESTS_INTERVAL.value, component_property='n_intervals'),
-                  Input(component_id=ComponentIds.UPDATE_CONTESTS_BUTTON.value, component_property='n_clicks'),
-                  prevent_initial_call=True)
-    def work_with_update_student_contests_progress_bar(*args, **kwargs):
-        trigger_id = ComponentIds(ctx.triggered_id)
-
-        if trigger_id is ComponentIds.UPDATE_CONTESTS_BUTTON:
-            return 0
-
-        return app.layout[ComponentIds.UPDATE_CONTESTS_PROGRESS_BAR.value].value
-
-    @app.callback(Output(component_id=ComponentIds.UPDATE_CONTESTS_PROGRESS_BAR.value, component_property='style'),
+                  Output(component_id=ComponentIds.UPDATE_CONTESTS_PROGRESS_BAR.value, component_property='style'),
                   Output(component_id=ComponentIds.UPDATE_CONTESTS_INTERVAL.value, component_property='disabled'),
                   Output(component_id=ComponentIds.UPDATE_CONTESTS_CONFIRM_DIALOG.value, component_property='displayed'),
-                  Input(component_id=ComponentIds.UPDATE_CONTESTS_PROGRESS_BAR.value, component_property='value'),
-                  State(component_id=ComponentIds.UPDATE_CONTESTS_PROGRESS_BAR.value, component_property='max'),
+                  Output(component_id=ComponentIds.UPDATE_CONTESTS_CONFIRM_DIALOG.value, component_property='message'),
+                  Output(component_id=ComponentIds.UPDATE_CONTESTS_BUTTON.value, component_property='disabled'),
+                  Input(component_id=ComponentIds.UPDATE_CONTESTS_INTERVAL.value, component_property='n_intervals'),
                   Input(component_id=ComponentIds.UPDATE_CONTESTS_BUTTON.value, component_property='n_clicks'),
                   Input(component_id=ComponentIds.UPDATE_CONTESTS_CONFIRM_DIALOG.value, component_property='submit_n_clicks'),
                   Input(component_id=ComponentIds.UPDATE_CONTESTS_CONFIRM_DIALOG.value, component_property='cancel_n_clicks'),
+                  State(component_id=ComponentIds.TABS.value, component_property='value'),
                   prevent_initial_call=True)
-    def enable_update_student_contests_progress_bar(progress_bar_value, progress_bar_max_value, *args, **kwargs):
+    def update_contests_status(_intervals, _button_clicks, _submit_clicks, _cancel_clicks, tab_name):
         trigger_id = ComponentIds(ctx.triggered_id)
         if trigger_id is ComponentIds.UPDATE_CONTESTS_BUTTON:
-            return show_panel(), False, False
-        elif trigger_id is ComponentIds.UPDATE_CONTESTS_PROGRESS_BAR:
-            work_is_finished = progress_bar_value == progress_bar_max_value
+            start_contests_update(tab_name)
+            return 0, show_panel(), False, False, no_update, True
 
-            return show_panel(), work_is_finished, work_is_finished
+        if trigger_id is ComponentIds.UPDATE_CONTESTS_CONFIRM_DIALOG:
+            return 0, hide_panel(), True, False, no_update, False
 
-        return hide_panel(), True, False
+        status = contest_update_status.snapshot()
+        if status.completed:
+            return status.progress, show_panel(), True, True, status.message, False
+        if status.running:
+            return status.progress, show_panel(), False, False, no_update, True
+
+        return 0, hide_panel(), True, False, no_update, False
 
     @app.callback(Output(component_id=ComponentIds.ADMIN_PANEL.value, component_property='style'),
                   State(ComponentIds.PASSWORD_INPUT.value, 'value'),
@@ -88,10 +90,11 @@ def register_callbacks(app):
                   Input(ComponentIds.REMOVE_STUDENT_BUTTON.value, 'n_clicks'),
                   Input(ComponentIds.VIEW_SCHOOL_ATTRIBUTES_BUTTON.value, 'n_clicks'),
                   Input(ComponentIds.VIEW_LAST_ROUND_ATTRIBUTES_BUTTON.value, 'n_clicks'),
-                  Input(ComponentIds.UPDATE_CONTESTS_BUTTON.value, 'n_clicks'),
                   Input(ComponentIds.GRADES_UP_BUTTON.value, 'n_clicks'),
                   Input(ComponentIds.GRADES_DOWN_BUTTON.value, 'n_clicks'),
-                  Input(ComponentIds.REMOVE_GRADUATED_BUTTON.value, 'n_clicks'))
+                  Input(ComponentIds.REMOVE_GRADUATED_BUTTON.value, 'n_clicks'),
+                  Input(ComponentIds.UPDATE_CONTESTS_CONFIRM_DIALOG.value, 'submit_n_clicks'),
+                  Input(ComponentIds.UPDATE_CONTESTS_CONFIRM_DIALOG.value, 'cancel_n_clicks'))
     def process_tab_operations(tab_name, sort_kind, nick_name, fio, grade, school_name, remove_nick_name,
                                *args, **kwargs):
         if ctx.triggered_id:
@@ -104,8 +107,6 @@ def register_callbacks(app):
                 change_school_view()
             elif trigger_id is ComponentIds.VIEW_LAST_ROUND_ATTRIBUTES_BUTTON:
                 change_last_round_view()
-            elif trigger_id is ComponentIds.UPDATE_CONTESTS_BUTTON:
-                update_contests(tab_name)
             elif trigger_id is ComponentIds.GRADES_UP_BUTTON:
                 to_next_grade()
             elif trigger_id is ComponentIds.GRADES_DOWN_BUTTON:
@@ -120,8 +121,8 @@ def add_student(tab_name, nick_name, fio, grade, school_name):
     user_info = codeforces_client.get_user_info(nick_name)
     students = [db_client.add_student(tab_name, nick_name, fio, grade, school_name, user_info)]
 
-    users_contests_info = codeforces_client.get_users_contests(students)
-    db_client.update_users_contests(users_contests_info, students)
+    update_result = codeforces_client.get_users_contests(students)
+    db_client.update_users_contests(update_result.contests, students)
 
 
 def remove_student(tab_name, nick_name):
@@ -138,8 +139,32 @@ def change_last_round_view():
 
 def update_contests(tab_name):
     students = db_client.students if tab_name == "область" else db_client.cities[tab_name]
-    users_contests_info = codeforces_client.get_users_contests(students)
-    db_client.update_users_contests(users_contests_info, students)
+    update_result = codeforces_client.get_users_contests(students)
+    db_client.update_users_contests(update_result.contests, students)
+    return update_result
+
+
+def start_contests_update(tab_name):
+    if not contest_update_status.start():
+        return False
+
+    contest_update_executor.submit(run_contests_update, tab_name)
+    return True
+
+
+def run_contests_update(tab_name):
+    try:
+        update_result = update_contests(tab_name)
+    except Exception as error:
+        error_message = format_exception(error)
+        logger.exception("Contest update failed: %s", error_message)
+        contest_update_status.fail(error_message)
+    else:
+        contest_update_status.finish(
+            successful=update_result.successful,
+            total=update_result.total,
+            errors=update_result.errors,
+        )
 
 
 def to_next_grade():
@@ -154,5 +179,3 @@ def remove_graduated_students(tab_name):
     if tab_name == "область":
         tab_name = None
     db_client.remove_graduated_students(tab_name)
-
-

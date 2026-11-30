@@ -1,7 +1,9 @@
 import asyncio
 import os
+import re
 import time
-from typing import List
+from dataclasses import dataclass, field
+from typing import Dict, List
 
 import aiohttp
 import requests
@@ -17,6 +19,52 @@ logger = Logger(__name__)
 
 REQUEST_TIMEOUT = (5, 30)
 VERIFY_TLS = False  # Temporary workaround until the proxy CA is installed.
+ERROR_BODY_LIMIT = 300
+REQUEST_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (X11; Linux x86_64) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) "
+        "Chrome/131.0.0.0 Safari/537.36"
+    ),
+    "Accept": "application/json",
+}
+
+
+class CodeForcesApiError(Exception):
+    pass
+
+
+@dataclass
+class ContestUpdateResult:
+    contests: Dict[str, list] = field(default_factory=dict)
+    errors: Dict[str, str] = field(default_factory=dict)
+    total: int = 0
+
+    @property
+    def successful(self) -> int:
+        return len(self.contests)
+
+
+def format_exception(error: Exception) -> str:
+    """Format an exception for logs/UI without exposing proxy credentials."""
+    message = f"{type(error).__name__}: {error}"
+    return re.sub(r"(https?://)[^/@\s]+@", r"\1***@", message)
+
+
+def format_http_error(response: ParsedResponse) -> str:
+    details = [f"HTTP {response.status_code}: {response.reason}"]
+    for header_name in ("Server", "Via", "CF-RAY", "X-Squid-Error", "Content-Type"):
+        header_value = response.headers.get(header_name)
+        if header_value:
+            details.append(f"{header_name}={header_value}")
+
+    body = " ".join(response.text.split())
+    if body:
+        if len(body) > ERROR_BODY_LIMIT:
+            body = f"{body[:ERROR_BODY_LIMIT]}..."
+        details.append(f"Response={body}")
+
+    return "; ".join(details)
 
 
 def get_proxies_from_environment() -> dict:
@@ -64,6 +112,7 @@ class CodeForcesApi(ObserverSubject):
         response = requests.get(
             f"{self.home_url}{url}",
             params=self.base_params,
+            headers=REQUEST_HEADERS,
             proxies=self.proxies,
             timeout=REQUEST_TIMEOUT,
             verify=VERIFY_TLS,
@@ -99,18 +148,24 @@ class CodeForcesApi(ObserverSubject):
                 student.nick_name = updated_nick_name  # save
         if response.status_code == 200:
             return response.result
-        else:
-            logger.log(f"Something went wrong with {student} while updating Contests")
+        raise CodeForcesApiError(format_http_error(response))
 
-    def get_users_contests(self, students: List[Student]) -> dict:
-        users_contests = dict()
+    def get_users_contests(self, students: List[Student]) -> ContestUpdateResult:
+        result = ContestUpdateResult(total=len(students))
         for processed, student in enumerate(students, start=1):
-            # todo: vanish variable 'user_contests'
-            user_contests = self.get_user_contests(student)
-            self.notify(processed / len(students))
-            users_contests[student.nick_name] = user_contests
+            nick_name = student.nick_name
+            try:
+                user_contests = self.get_user_contests(student)
+            except Exception as error:
+                error_message = format_exception(error)
+                result.errors[nick_name] = error_message
+                logger.log(f"Failed to update contests for {nick_name}: {error_message}")
+            else:
+                result.contests[student.nick_name] = user_contests
+            finally:
+                self.notify(processed / len(students))
 
-        return users_contests
+        return result
 
     def get_user_info(self, nick_names: str) -> dict:
         users_info = self._get(f"api/user.info?handles={nick_names}")

@@ -21,6 +21,7 @@ class ParsedResponse:
     def _parse(self, response):
         self.url = response.url
         self.status_code = response.status_code
+        self.headers = response.headers
         self.is_redirected = any(_response.is_redirect for _response in response.history)
         self.text = response.text
 
