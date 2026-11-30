@@ -1,6 +1,37 @@
 from unittest.mock import Mock
 
 import pytest
+import requests
+
+from codeforces.src.codeforces_api.api import CodeForcesApi, REQUEST_TIMEOUT
+
+
+def test_get_uses_proxies_from_environment(monkeypatch):
+    monkeypatch.setenv("HTTP_PROXY", "http://http-proxy.example:3128")
+    monkeypatch.setenv("HTTPS_PROXY", "http://https-proxy.example:3128")
+    monkeypatch.setattr("codeforces.src.codeforces_api.api.time.sleep", lambda _: None)
+
+    response = requests.Response()
+    response.status_code = 200
+    response.url = "https://codeforces.com/api/user.info"
+    response._content = b'{"result": []}'
+
+    request_arguments = {}
+
+    def fake_get(*args, **kwargs):
+        request_arguments.update(kwargs)
+        return response
+
+    monkeypatch.setattr("codeforces.src.codeforces_api.api.requests.get", fake_get)
+
+    client = CodeForcesApi()
+    client._get("api/user.info")
+
+    assert request_arguments["proxies"] == {
+        "http": "http://http-proxy.example:3128",
+        "https": "http://https-proxy.example:3128",
+    }
+    assert request_arguments["timeout"] == REQUEST_TIMEOUT
 
 
 def test_get_method(codeforces_client):

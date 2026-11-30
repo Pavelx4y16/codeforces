@@ -1,4 +1,5 @@
 import asyncio
+import os
 import time
 from typing import List
 
@@ -13,6 +14,17 @@ from codeforces.src.utils.observer import ObserverSubject
 from codeforces.src.utils.utils import Delays
 
 logger = Logger(__name__)
+
+REQUEST_TIMEOUT = (5, 30)
+
+
+def get_proxies_from_environment() -> dict:
+    """Build a Requests proxy configuration without exposing proxy values."""
+    proxies = {
+        "http": os.getenv("HTTP_PROXY") or os.getenv("http_proxy"),
+        "https": os.getenv("HTTPS_PROXY") or os.getenv("https_proxy"),
+    }
+    return {scheme: proxy for scheme, proxy in proxies.items() if proxy}
 
 
 class AsyncCodeForcesApi:
@@ -44,10 +56,16 @@ class CodeForcesApi(ObserverSubject):
 
         self.home_url = home_url
         self.base_params = {'lang': lang}
+        self.proxies = get_proxies_from_environment()
 
     def _get(self, url: str) -> ParsedResponse:
         time.sleep(Delays.CODE_FORCES.value)
-        response = requests.get(f"{self.home_url}{url}", params=self.base_params)
+        response = requests.get(
+            f"{self.home_url}{url}",
+            params=self.base_params,
+            proxies=self.proxies,
+            timeout=REQUEST_TIMEOUT,
+        )
 
         return ParsedResponse(response)
 
@@ -102,4 +120,3 @@ class CodeForcesApi(ObserverSubject):
         #       return self.get_user_info(';'.join([student.nick_name for student in students]))
         # consider nick validation (maybe filter out all nicks as the application starts)
         return {student.nick_name: self.get_user_info(student.nick_name) for student in students}
-

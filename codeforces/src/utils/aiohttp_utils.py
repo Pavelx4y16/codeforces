@@ -6,6 +6,7 @@ def with_session(async_function):
         if session:
             return await async_function(*args, **kwargs, session=session)
 
-        async with aiohttp.ClientSession() as session:
+        # aiohttp does not read HTTP_PROXY/HTTPS_PROXY unless trust_env is enabled.
+        async with aiohttp.ClientSession(trust_env=True) as session:
             return await async_function(*args, **kwargs, session=session)
     return _inner
