@@ -1,11 +1,13 @@
 # codeforces
 Project for DL.GSU.BY
 Production URL: http://dl.gsu.by/codeforces/
+GitHub URL: https://github.com/Pavelx4y16/codeforces/
+DL GitHub URL: https://dl-git.gsu.by/
 
 To run service locally:
 1. Need to create Virtual Environment
 2. Activate it with: source venv/bin/activate
-3. Install packages: python3 -m pip install -r requirements/common.in
+3. Install packages: python3 -m pip install -r requirements/dev.txt
 
 To deploy service on Production:
 0. docker login dl-git.gsu.by
