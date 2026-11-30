@@ -73,6 +73,12 @@ ________________
   flex-direction: row;
   justify-content: center;
 }
+.versionInfo {
+  margin: 20px;
+  color: #777;
+  font-size: 1.1rem;
+  text-align: right;
+}
 .tabStyle {
   padding: 0px;
   display: flex;

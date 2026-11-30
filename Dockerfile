@@ -30,6 +30,10 @@ RUN chmod +x start.sh
 
 RUN apt-get clean all
 
+ARG APP_REVISION=unknown
+ARG APP_REVISION_DATE=unknown
+ENV APP_REVISION=${APP_REVISION} \
+    APP_REVISION_DATE=${APP_REVISION_DATE}
 
 EXPOSE 8080
 
