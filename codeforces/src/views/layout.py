@@ -2,7 +2,10 @@ from dash import html, dcc
 
 from codeforces.src.database.data_classes import SortFields
 from codeforces.src.utils.dash_utils import ComponentIds
+from codeforces.src.utils.version import get_version_info
 from codeforces.src.views.admin_panel import create_admin_panel
+
+version_info = get_version_info()
 
 layout = html.Div(children=[
     html.Div(
@@ -44,5 +47,9 @@ layout = html.Div(children=[
         children=[
             html.Div(id=ComponentIds.TAB_CONTENT.value)
         ],
-        className='divStyle')],
+        className='divStyle'),
+    html.Footer(
+        f'Version: {version_info.revision} ({version_info.commit_date})',
+        className='versionInfo'
+    )],
     id=ComponentIds.LAYOUT.value)
