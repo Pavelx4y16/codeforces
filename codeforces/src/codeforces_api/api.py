@@ -16,6 +16,7 @@ from codeforces.src.utils.utils import Delays
 logger = Logger(__name__)
 
 REQUEST_TIMEOUT = (5, 30)
+VERIFY_TLS = False  # Temporary workaround until the proxy CA is installed.
 
 
 def get_proxies_from_environment() -> dict:
@@ -65,6 +66,7 @@ class CodeForcesApi(ObserverSubject):
             params=self.base_params,
             proxies=self.proxies,
             timeout=REQUEST_TIMEOUT,
+            verify=VERIFY_TLS,
         )
 
         return ParsedResponse(response)

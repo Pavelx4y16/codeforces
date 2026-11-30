@@ -3,7 +3,7 @@ from unittest.mock import Mock
 import pytest
 import requests
 
-from codeforces.src.codeforces_api.api import CodeForcesApi, REQUEST_TIMEOUT
+from codeforces.src.codeforces_api.api import CodeForcesApi, REQUEST_TIMEOUT, VERIFY_TLS
 
 
 def test_get_uses_proxies_from_environment(monkeypatch):
@@ -32,6 +32,7 @@ def test_get_uses_proxies_from_environment(monkeypatch):
         "https": "http://https-proxy.example:3128",
     }
     assert request_arguments["timeout"] == REQUEST_TIMEOUT
+    assert request_arguments["verify"] is VERIFY_TLS is False
 
 
 def test_get_method(codeforces_client):
