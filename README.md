@@ -3,6 +3,7 @@ Project for DL.GSU.BY
 Production URL: http://dl.gsu.by/codeforces/
 GitHub URL: https://github.com/Pavelx4y16/codeforces/
 DL GitHub URL: https://dl-git.gsu.by/
+DL Docker Hub: https://dl-git.gsu.by/DL/-/packages/container/codeforces/latest
 
 To run service locally:
 1. Need to create Virtual Environment
