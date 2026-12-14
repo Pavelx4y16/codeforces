@@ -14,6 +14,7 @@ To deploy service on Production:
 0. docker login dl-git.gsu.by
 1. docker build --build-arg APP_REVISION="$(git rev-parse --short HEAD)" --build-arg APP_REVISION_DATE="$(git show -s --format=%cs HEAD)" -t dl-git.gsu.by/dl/codeforces:latest .
 2. docker push dl-git.gsu.by/dl/codeforces:latest
+
 Connect to Server:
 3. ssh -p 2203 -i "path to private_rsa_key"
    E.g.: ssh -p 2203 -i ~/.ssh/dl_rsa psavastseika@gsu.by

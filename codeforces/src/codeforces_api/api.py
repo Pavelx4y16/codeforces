@@ -105,15 +105,17 @@ class CodeForcesApi(ObserverSubject):
 
         self.home_url = home_url
         self.base_params = {'lang': lang}
-        self.proxies = get_proxies_from_environment()
+        self.session = requests.Session()
+        self.session.trust_env = False
+        # self.proxies = get_proxies_from_environment()
 
     def _get(self, url: str) -> ParsedResponse:
         time.sleep(Delays.CODE_FORCES.value)
-        response = requests.get(
+        response = self.session.get(
             f"{self.home_url}{url}",
             params=self.base_params,
             headers=REQUEST_HEADERS,
-            proxies=self.proxies,
+            # proxies=self.proxies,
             timeout=REQUEST_TIMEOUT,
             verify=VERIFY_TLS,
         )
