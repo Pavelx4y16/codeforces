@@ -1,3 +1,4 @@
+import asyncio
 from unittest.mock import Mock
 
 import pytest
@@ -10,12 +11,25 @@ from codeforces.src.codeforces_api.api import (
     REQUEST_TIMEOUT,
     VERIFY_TLS,
     format_exception,
+    get_proxies_from_environment,
 )
+from codeforces.src.utils.aiohttp_utils import with_session
 
 
-def test_get_uses_proxies_from_environment(monkeypatch):
+def test_proxy_utility_remains_available(monkeypatch):
     monkeypatch.setenv("HTTP_PROXY", "http://http-proxy.example:3128")
     monkeypatch.setenv("HTTPS_PROXY", "http://https-proxy.example:3128")
+
+    assert get_proxies_from_environment() == {
+        "http": "http://http-proxy.example:3128",
+        "https": "http://https-proxy.example:3128",
+    }
+
+
+def test_get_ignores_proxies_from_environment(monkeypatch):
+    monkeypatch.setenv("HTTP_PROXY", "http://http-proxy.example:3128")
+    monkeypatch.setenv("HTTPS_PROXY", "http://https-proxy.example:3128")
+    monkeypatch.setenv("ALL_PROXY", "socks5://all-proxy.example:1080")
     monkeypatch.setattr("codeforces.src.codeforces_api.api.time.sleep", lambda _: None)
 
     response = requests.Response()
@@ -29,20 +43,55 @@ def test_get_uses_proxies_from_environment(monkeypatch):
         request_arguments.update(kwargs)
         return response
 
-    monkeypatch.setattr("codeforces.src.codeforces_api.api.requests.get", fake_get)
-
     client = CodeForcesApi()
+    monkeypatch.setattr(client.session, "get", fake_get)
     client._get("api/user.info")
 
-    assert request_arguments["proxies"] == {
-        "http": "http://http-proxy.example:3128",
-        "https": "http://https-proxy.example:3128",
-    }
+    assert client.session.trust_env is False
+    assert "proxies" not in request_arguments
+    prepared_request = client.session.prepare_request(
+        requests.Request("GET", "https://codeforces.com/api/user.info")
+    )
+    environment_settings = client.session.merge_environment_settings(
+        prepared_request.url,
+        proxies={},
+        stream=None,
+        verify=None,
+        cert=None,
+    )
+    assert environment_settings["proxies"] == {}
     assert request_arguments["timeout"] == REQUEST_TIMEOUT
     assert request_arguments["verify"] is VERIFY_TLS is False
     assert request_arguments["headers"] == REQUEST_HEADERS
     assert request_arguments["headers"]["Accept"] == "application/json"
     assert request_arguments["headers"]["User-Agent"].startswith("Mozilla/5.0")
+
+
+def test_aiohttp_session_ignores_proxies_from_environment(monkeypatch):
+    session_arguments = {}
+
+    class FakeClientSession:
+        def __init__(self, **kwargs):
+            session_arguments.update(kwargs)
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_):
+            return None
+
+    @with_session
+    async def use_session(*, session=None):
+        return session
+
+    monkeypatch.setattr(
+        "codeforces.src.utils.aiohttp_utils.aiohttp.ClientSession",
+        FakeClientSession,
+    )
+
+    asyncio.run(use_session())
+
+    assert session_arguments == {"trust_env": False}
 
 
 def test_get_users_contests_keeps_successes_and_reports_errors(monkeypatch):
