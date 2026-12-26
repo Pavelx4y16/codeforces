@@ -5,6 +5,13 @@ GitHub URL: https://github.com/Pavelx4y16/codeforces/
 DL GitHub URL: https://dl-git.gsu.by/
 DL Docker Hub: https://dl-git.gsu.by/DL/-/packages/container/codeforces/latest
 
+Shareable table view URL example:
+http://dl.gsu.by/codeforces/?region=mozyr&sort=fio
+
+Supported `region` values: `gomel`, `mozyr`, `svetlogorsk`, `oblast`.
+
+Supported `sort` values: `rating`, `fio`, `grade`, `date`, `rounds_number`.
+
 To run service locally:
 1. Need to create Virtual Environment
 2. Activate it with: source venv/bin/activate

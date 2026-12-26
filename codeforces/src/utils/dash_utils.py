@@ -11,6 +11,7 @@ def show_panel():
 
 class ComponentIds(Enum):
     LAYOUT = "layout"
+    URL = "url"
     TABS = "cities_tabs"
     TAB_CONTENT = "tab_content"
     ADD_STUDENT_BUTTON = "add_student"
@@ -35,4 +36,3 @@ class ComponentIds(Enum):
     FIO_INPUT = "fio_input"
     GRADE_INPUT = "grade_input"
     SCHOOL_INPUT = "school_input"
-

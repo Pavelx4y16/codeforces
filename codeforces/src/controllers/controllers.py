@@ -10,6 +10,7 @@ from codeforces.src.database.data_base import DbClient
 from codeforces.src.database.data_classes import Student
 from codeforces.src.utils.dash_utils import show_panel, hide_panel, ComponentIds
 from codeforces.src.utils.update_status import ContestUpdateStatus
+from codeforces.src.utils.url_state import ViewUrlState
 from codeforces.src.views.city_table import create_students_table
 
 logger = logging.getLogger(__name__)
@@ -21,6 +22,23 @@ codeforces_client.attach(contest_update_status)
 
 
 def register_callbacks(app):
+    @app.callback(Output(ComponentIds.URL.value, 'search'),
+                  Output(ComponentIds.TABS.value, 'value'),
+                  Output(ComponentIds.SORT_MENU.value, 'value'),
+                  Input(ComponentIds.URL.value, 'search'),
+                  Input(ComponentIds.TABS.value, 'value'),
+                  Input(ComponentIds.SORT_MENU.value, 'value'))
+    def sync_view_url(search, tab_name, sort_kind):
+        # URL is the source of truth on direct navigation; controls are the source
+        # of truth after the user changes a tab or a sort option.
+        if ctx.triggered_id in (None, ComponentIds.URL.value):
+            region, sort = ViewUrlState.parse(search)
+            canonical_search = ViewUrlState.build(region, sort)
+            url_update = no_update if search == canonical_search else canonical_search
+            return url_update, region, sort
+
+        return ViewUrlState.build(tab_name, sort_kind), no_update, no_update
+
     @app.callback(Output(component_id=ComponentIds.UPDATE_CONTESTS_PROGRESS_BAR.value, component_property='value'),
                   Output(component_id=ComponentIds.UPDATE_CONTESTS_PROGRESS_BAR.value, component_property='style'),
                   Output(component_id=ComponentIds.UPDATE_CONTESTS_INTERVAL.value, component_property='disabled'),
