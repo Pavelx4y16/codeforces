@@ -2,7 +2,7 @@ from enum import unique, IntEnum, auto, Enum
 
 from dash import html
 
-from codeforces.src.utils.utils import validate_arguments, to_date_str, DEFAULTS
+from codeforces.src.utils.utils import validate_arguments, to_date_str, DEFAULTS, normalize_dl_id
 
 
 @unique
@@ -26,6 +26,7 @@ class StudentFields(IntEnum):
     LAST_ROUND = auto()
     DATE = auto()
     ROUNDS_NUMBER = auto()
+    DL_ID = auto()
 
 
 @validate_arguments
@@ -38,21 +39,25 @@ class Student:
                 SortFields.DATE: lambda student: student.date if student.date != DEFAULTS['str'] else "0" * 10,
                 SortFields.ROUNDS_NUMBER: lambda student: student.rounds_number}
     HEADERS = ("Рейтинг", "Город", "Фамилия", "Имя", "Никнейм", "Класс", "Учебное заведение", "Последний раунд", "Дата",
-               "Количество раундов")
-    view_school_attributes = True  # make 'grade' and 'school_name' attributes visible
+               "Количество раундов", "DL_ID")
+    view_nick_name = True
+    view_grade_attributes = True
+    view_school_attributes = True
     view_last_round_attributes = True  # make 'last_round' name visible
     view_city_name = False
 
     def __validate_init_arguments(self, rating, city_name, last_name, first_name, nick_name, grade, school_name,
-                                  last_round, date, rounds_number):
+                                  last_round, date, rounds_number, dl_id=""):
         def _validate_arguments_on_type(arguments, type_):
             assert all([argument is not None and isinstance(argument, type_) for argument in arguments])
 
         _validate_arguments_on_type([rating, grade, rounds_number], int)
         _validate_arguments_on_type([city_name, last_name, first_name, nick_name, school_name, last_round, date], str)
+        assert isinstance(dl_id, str)
+        assert not dl_id or len(dl_id) == 6 and dl_id.isascii() and dl_id.isdecimal()
 
     def __init__(self, rating: int, city_name: str, last_name: str, first_name: str, nick_name: str,
-                 grade: int, school_name: str, last_round: str, date: str, rounds_number: int):
+                 grade: int, school_name: str, last_round: str, date: str, rounds_number: int, dl_id: str = ""):
         self.rating = rating
         self._city_name = city_name
         self.last_name = last_name
@@ -63,6 +68,7 @@ class Student:
         self.last_round = last_round
         self.date = date
         self.rounds_number = rounds_number
+        self.dl_id = normalize_dl_id(dl_id)
 
     @property
     def city_name(self):
@@ -88,14 +94,20 @@ class Student:
         return {key: self[key] for key in self.attributes} | {"city": self.city_name}
 
     def display(self) -> dict:
-        attributes = {StudentFields.RATING: self.rating}
+        attributes = {
+            StudentFields.DL_ID: self.dl_id,
+            StudentFields.RATING: self.rating,
+        }
         if self.view_city_name:
             attributes[StudentFields.CITY_NAME] = self.city_name
         attributes[StudentFields.LAST_NAME] = html.A(self.last_name, href='https://codeforces.com/profile/' + self.nick_name, style={'color': self.color})
         attributes[StudentFields.FIRST_NAME] = html.A(self.first_name, href='https://codeforces.com/profile/' + self.nick_name, style={'color': self.color})
 
-        if self.view_school_attributes:
+        if self.view_nick_name:
+            attributes[StudentFields.NICK_NAME] = self.nick_name
+        if self.view_grade_attributes:
             attributes[StudentFields.GRADE] = self.grade
+        if self.view_school_attributes:
             attributes[StudentFields.SCHOOL_NAME] = self.school_name
 
         if self.view_last_round_attributes:
@@ -108,15 +120,22 @@ class Student:
 
     @staticmethod
     def display_headers():
-        headers = [Student.HEADERS[StudentFields.RATING]]
+        headers = [
+            Student.HEADERS[StudentFields.DL_ID],
+            Student.HEADERS[StudentFields.RATING],
+        ]
         if Student.view_city_name:
             headers.append(Student.HEADERS[StudentFields.CITY_NAME])
         headers += [
             Student.HEADERS[StudentFields.LAST_NAME],
             Student.HEADERS[StudentFields.FIRST_NAME]
         ]
+        if Student.view_nick_name:
+            headers.append(Student.HEADERS[StudentFields.NICK_NAME])
+        if Student.view_grade_attributes:
+            headers.append(Student.HEADERS[StudentFields.GRADE])
         if Student.view_school_attributes:
-            headers += [Student.HEADERS[StudentFields.GRADE], Student.HEADERS[StudentFields.SCHOOL_NAME]]
+            headers.append(Student.HEADERS[StudentFields.SCHOOL_NAME])
         if Student.view_last_round_attributes:
             headers.append(Student.HEADERS[StudentFields.LAST_ROUND])
         headers += [Student.HEADERS[StudentFields.DATE], Student.HEADERS[StudentFields.ROUNDS_NUMBER]]

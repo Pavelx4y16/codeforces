@@ -33,7 +33,10 @@ ________________
   padding: 0px;
   display: flex;
   flex-direction: row;
-  justify-content: space-around;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 20px;
+  flex-wrap: wrap;
 }
 .fche{
   margin-top: 10px;
@@ -52,20 +55,246 @@ ________________
   flex-direction: row;
   text-align: center;
 }
+.additionalFieldsVisibility,
+.sortControls,
+.adminControlBlock {
+  min-width: 220px;
+  padding: 8px 12px;
+  border: 1px solid #d5d5d5;
+  border-radius: 4px;
+  background: #fafafa;
+}
+.adminControlBlockTitle {
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+.adminControlContent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.additionalFieldsVisibilityTitle {
+  margin-bottom: 5px;
+  font-weight: 600;
+}
+.sortDirectionTitle {
+  margin-top: 8px;
+  margin-bottom: 3px;
+  font-weight: 600;
+}
+.additionalFieldsChecklist label,
+.sortFieldChecklist label,
+.sortDirectionChecklist label {
+  display: block;
+  margin: 3px 0;
+}
+.editStudentButton {
+  background: transparent;
+  border: 1px solid #3976a8;
+  border-radius: 4px;
+  color: #3976a8;
+  cursor: pointer;
+  font-size: 1.4rem;
+  line-height: 1;
+  padding: 2px 6px;
+}
+.inlineStudentInput {
+  box-sizing: border-box;
+  min-width: 70px;
+  width: 100%;
+}
+.inlineActions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.inlineSaveStudentButton,
+.inlineCancelStudentButton,
+.inlineRemoveStudentButton {
+  cursor: pointer;
+  padding: 3px 6px;
+}
+.inlineSaveStudentButton {
+  background: #2e8b57;
+  border: 1px solid #267349;
+  border-radius: 4px;
+  color: #fff;
+}
+.inlineCancelStudentButton {
+  background: #6c757d;
+  border: 1px solid #5a6268;
+  border-radius: 4px;
+  color: #fff;
+}
+.inlineRemoveStudentButton {
+  background: #c0392b;
+  border: 1px solid #a93226;
+  border-radius: 4px;
+  color: #fff;
+}
+.inlineAddStudentButton {
+  cursor: pointer;
+  margin-top: 5px;
+  padding: 4px 8px;
+  background: #2e8b57;
+  border: 1px solid #267349;
+  border-radius: 4px;
+  color: #fff;
+}
+.editStudentButton:hover,
+.inlineSaveStudentButton:hover,
+.inlineCancelStudentButton:hover,
+.inlineRemoveStudentButton:hover,
+.inlineAddStudentButton:hover {
+  filter: brightness(0.92);
+}
+.newStudentRow {
+  background: #f7f7f7;
+}
 .buttonStyle {
   font-size: 80%;
   padding-bottom: 5px;
   text-align: justify;
 }
+.adminActionButton,
+.neutralButton {
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: #fff;
+  cursor: pointer;
+  font-weight: 600;
+  padding: 4px 8px;
+  text-align: center;
+}
+.adminActionButtonSuccess {
+  background: #2e8b57;
+  border-color: #267349;
+}
+.adminActionButtonSecondary {
+  background: #3976a8;
+  border-color: #2e638d;
+}
+.adminActionButtonDanger {
+  background: #c0392b;
+  border-color: #a93226;
+}
+.neutralButton {
+  background: #6c757d;
+  border-color: #5a6268;
+}
+.adminActionButton:hover,
+.neutralButton:hover {
+  filter: brightness(0.92);
+}
+.adminActionButton:disabled,
+.neutralButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.appDialogOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+  padding: 20px;
+  box-sizing: border-box;
+}
+.appDialog {
+  width: min(420px, 100%);
+  border: 1px solid #c9c9c9;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+  padding: 20px;
+}
+.appDialogTitle {
+  color: #222;
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+.appDialogMessage {
+  color: #333;
+  line-height: 1.4;
+  min-height: 1.4em;
+  white-space: pre-wrap;
+}
+.appDialogActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+.appDialogActions button {
+  border: 1px solid transparent;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 600;
+  padding: 7px 14px;
+}
+.appDialogPrimaryButton {
+  background: #3976a8;
+  border-color: #2e638d !important;
+  color: #fff;
+}
+.appDialogSecondaryButton {
+  background: #e9ecef;
+  border-color: #c9cdd1 !important;
+  color: #333;
+}
+.appDialogDangerButton {
+  background: #c0392b;
+  border-color: #a93226 !important;
+  color: #fff;
+}
+.appDialogActions button:hover {
+  filter: brightness(0.92);
+}
 .inputStyle {
   margin-right: 5px;
 }
-.ninputStyle {
-  margin-right: 5px;
-  width: 60px;
+.appLayout {
+  position: relative;
+  min-height: 100vh;
+}
+.appLayout > :not(.snowOverlay) {
+  position: relative;
+  z-index: 1;
+}
+.winterTheme {
+  background: linear-gradient(180deg, #17324d 0%, #28516f 58%, #12314b 100%);
+  color: #f5f9ff;
+}
+.winterTheme .sortControls,
+.winterTheme .additionalFieldsVisibility,
+.winterTheme .adminControlBlock {
+  color: #323232;
+}
+.winterTheme .tableStyle {
+  color: #f5f9ff;
+}
+.winterTheme .tableStyle th:not(.CalendarDay),
+.winterTheme .tableStyle td:not(.CalendarDay) {
+  border-bottom-color: rgba(255, 255, 255, 0.3);
+}
+.winterTheme .tableStyle a {
+  text-shadow: 0 0 4px rgba(255, 255, 255, 0.35);
+}
+.winterTheme .versionInfo,
+.winterTheme .winterLayoutSwitcher {
+  color: #dbeafe;
 }
 .tableStyle {
   font-size: 100%;
+}
+.tableContainer {
+  max-width: 100%;
+  overflow-x: auto;
 }
 .divStyle {
   //align: middle;
@@ -79,12 +308,90 @@ ________________
   font-size: 1.1rem;
   text-align: right;
 }
+.snowOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.snowLayer {
+  position: absolute;
+  top: -100vh;
+  left: -5%;
+  width: 110%;
+  height: 200vh;
+  background-repeat: repeat;
+  animation-name: snowFall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+.snowLayerNear {
+  opacity: 0.75;
+  background-image:
+    radial-gradient(circle, rgba(255, 255, 255, 0.95) 0 2px, transparent 2.5px),
+    radial-gradient(circle, rgba(255, 255, 255, 0.8) 0 1.5px, transparent 2px);
+  background-size: 110px 130px, 170px 190px;
+  background-position: 20px 0, 80px 50px;
+  animation-duration: 16s;
+}
+.snowLayerMiddle {
+  opacity: 0.55;
+  background-image:
+    radial-gradient(circle, rgba(255, 255, 255, 0.85) 0 1.5px, transparent 2px),
+    radial-gradient(circle, rgba(255, 255, 255, 0.7) 0 1px, transparent 1.5px);
+  background-size: 150px 170px, 220px 240px;
+  background-position: 55px 30px, 120px 90px;
+  animation-duration: 24s;
+  animation-delay: -8s;
+}
+.snowLayerFar {
+  opacity: 0.35;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.8) 0 1px, transparent 1.5px);
+  background-size: 95px 115px;
+  background-position: 10px 65px;
+  animation-duration: 32s;
+  animation-delay: -18s;
+}
+.winterLayoutSwitcher {
+  margin: 0 20px;
+  color: #777;
+  font-size: 1.1rem;
+  text-align: right;
+}
+.winterLayoutSwitcher label {
+  cursor: pointer;
+}
+@keyframes snowFall {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(4%, 100vh, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snowLayer {
+    animation: none;
+    transform: translate3d(0, 0, 0);
+  }
+}
 .tabStyle {
   padding: 0px;
   display: flex;
   align-items: center;
   justify-content: stretch;
   margin: 0px;
+  color: #323232;
+  background-color: #fff;
+}
+.tabStyle:hover {
+  color: #17324d;
+  background-color: #f3f6f8;
+}
+.tabStyle.tab--selected {
+  color: #17324d;
+  background-color: #fff;
 }
 .tabzStyle {
   padding: 0px 0px;
