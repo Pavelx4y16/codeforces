@@ -1,0 +1,90 @@
+openapi: 3.0.4
+info:
+  title: Codeforces students REST API
+  description: API для проверки наличия ученика в актуальном списке Codeforces DL.
+  version: 1.0.0
+servers:
+  - url: https://dl.gsu.by
+    description: Production
+tags:
+  - name: Ученики
+    description: Работа со списком учеников Codeforces DL
+paths:
+  /codeforces/api/students/exists:
+    get:
+      tags: [Ученики]
+      summary: Проверить наличие ученика по DL_ID
+      description: >
+        Возвращает true, если в актуальном списке учеников есть запись с
+        указанным шестизначным DL_ID, и false, если такой записи нет.
+      parameters:
+        - name: DL_ID
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: '^[0-9]{6}$'
+          description: Шестизначный идентификатор ученика в DL
+          example: "123456"
+      responses:
+        '200':
+          description: Результат проверки
+          content:
+            application/json:
+              schema:
+                type: boolean
+              examples:
+                found:
+                  value: true
+                notFound:
+                  value: false
+        '400':
+          description: DL_ID не передан или не содержит ровно шесть цифр
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /codeforces/api/students:
+    get:
+      tags: [Ученики]
+      summary: Получить список учеников (совместимость)
+      description: >
+        Возвращает текущий список учеников. Endpoint сохранён для обратной
+        совместимости; для нового интеграционного сценария используйте
+        /codeforces/api/students/exists.
+      responses:
+        '200':
+          description: Актуальный список учеников
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Student'
+
+components:
+  schemas:
+    Student:
+      type: object
+      properties:
+        rating: {type: integer}
+        city: {type: string}
+        last_name: {type: string}
+        first_name: {type: string}
+        nick_name: {type: string}
+        grade: {type: integer}
+        school_name: {type: string}
+        last_round: {type: string}
+        date: {type: string}
+        rounds_number: {type: integer}
+        dl_id:
+          type: string
+          nullable: true
+          pattern: '^[0-9]{6}$'
+          description: Шестизначный идентификатор ученика в DL; у старых записей может быть пустым до ручного заполнения
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: {type: string}

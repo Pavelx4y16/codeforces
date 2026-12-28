@@ -5,12 +5,47 @@ GitHub URL: https://github.com/Pavelx4y16/codeforces/
 DL GitHub URL: https://dl-git.gsu.by/
 DL Docker Hub: https://dl-git.gsu.by/DL/-/packages/container/codeforces/latest
 
-Shareable table view URL example:
-http://dl.gsu.by/codeforces/?region=mozyr&sort=fio
+## Shareable table view URL
 
-Supported `region` values: `gomel`, `mozyr`, `svetlogorsk`, `oblast`.
+The table view can be configured with URL parameters. For example:
 
-Supported `sort` values: `rating`, `fio`, `grade`, `date`, `rounds_number`.
+```text
+http://dl.gsu.by/codeforces/?region=mozyr&sort=fio&order=asc&fields=nick_name,grade
+```
+
+Supported parameters and values:
+
+| Parameter | Supported values | Description |
+| --- | --- | --- |
+| `region` | `gomel`, `mozyr`, `svetlogorsk`, `oblast` | Selects the city or the complete regional list. |
+| `sort` | `rating`, `fio`, `grade`, `date`, `rounds_number` | Selects the table sort field. |
+| `order` | `asc`, `desc` | Sorts in ascending or descending order. |
+| `fields` | `nick_name`, `last_round`, `school_name`, `grade` | Comma-separated list of additional columns to show. |
+
+Default values are:
+
+- `region=gomel`
+- `sort=rating`
+- `order=desc` for every sort field except `fio`, which defaults to `asc`
+- all `fields` values listed above
+
+The `fields` parameter may be empty (`fields=`) to hide all additional columns. Unknown values are ignored. If no recognized field remains, all additional columns are shown. Unknown values for the other parameters are replaced with their defaults.
+
+## REST API
+
+The main integration endpoint returns whether a student is in the current list:
+
+```text
+GET /codeforces/api/students/exists?DL_ID=123456
+```
+
+The response is a JSON boolean: `true` when the student is found and `false` otherwise.
+`DL_ID` must contain exactly six digits. The OpenAPI specification is available at
+[`docs/restapi/openapi.yaml`](docs/restapi/openapi.yaml); the `Students` section can
+be added to the main REST API documentation at `dl.gsu.by`.
+
+The existing `GET /codeforces/api/students` endpoint is preserved for backward
+compatibility and returns the complete student list.
 
 To run service locally:
 1. Need to create Virtual Environment

@@ -15,6 +15,7 @@ class Serializer:
 
     @staticmethod
     def deserialize_one(student_info: List[str]) -> Student:
+        dl_id = student_info[StudentFields.DL_ID] if len(student_info) > StudentFields.DL_ID else ""
         return Student(to_int(student_info[StudentFields.RATING]),
                        to_str(student_info[StudentFields.CITY_NAME]),
                        to_str(student_info[StudentFields.LAST_NAME]),
@@ -24,7 +25,8 @@ class Serializer:
                        to_str(student_info[StudentFields.SCHOOL_NAME]),
                        to_str(student_info[StudentFields.LAST_ROUND]),
                        to_str(student_info[StudentFields.DATE]),
-                       to_int(student_info[StudentFields.ROUNDS_NUMBER]))
+                       to_int(student_info[StudentFields.ROUNDS_NUMBER]),
+                       dl_id)
 
     @staticmethod
     def deserialize(students_info: Iterable[List[str]]) -> List[Student]:
