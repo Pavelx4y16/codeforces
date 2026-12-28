@@ -69,4 +69,6 @@ def test_students_display_contains_dl_id():
                       "СШ 1", "Contest", "1700000000", 3, "123456")
 
     assert Student.display_headers()[0] == "DL_ID"
-    assert student.display()[StudentFields.DL_ID] == "123456"
+    dl_id_link = student.display()[StudentFields.DL_ID]
+    assert dl_id_link.children == "123456"
+    assert dl_id_link.href == "https://dl.gsu.by/report.asp?id=123456"

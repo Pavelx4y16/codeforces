@@ -20,16 +20,16 @@ Supported parameters and values:
 | `region` | `gomel`, `mozyr`, `svetlogorsk`, `oblast` | Selects the city or the complete regional list. |
 | `sort` | `rating`, `fio`, `grade`, `date`, `rounds_number` | Selects the table sort field. |
 | `order` | `asc`, `desc` | Sorts in ascending or descending order. |
-| `fields` | `nick_name`, `last_round`, `school_name`, `grade` | Comma-separated list of additional columns to show. |
+| `fields` | `dl_id`, `nick_name`, `last_round`, `school_name`, `grade` | Comma-separated list of additional columns to show. |
 
 Default values are:
 
 - `region=gomel`
 - `sort=rating`
 - `order=desc` for every sort field except `fio`, which defaults to `asc`
-- all `fields` values listed above
+- `fields=grade`
 
-The `fields` parameter may be empty (`fields=`) to hide all additional columns. Unknown values are ignored. If no recognized field remains, all additional columns are shown. Unknown values for the other parameters are replaced with their defaults.
+The `fields` parameter may be empty (`fields=`) to hide all additional columns. Unknown values are ignored. If no recognized field remains, the default `grade` field is shown. Unknown values for the other parameters are replaced with their defaults.
 
 ## REST API
 

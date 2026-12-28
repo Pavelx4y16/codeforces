@@ -10,7 +10,8 @@ class ViewUrlState:
     DEFAULT_REGION = "гомель"
     DEFAULT_SORT = SortFields.RATING.value
     DEFAULT_SORT_ORDER = SortOrder.DESCENDING.value
-    DEFAULT_VISIBLE_FIELDS = tuple(field.value for field in VisibleFields)
+    SUPPORTED_VISIBLE_FIELDS = tuple(field.value for field in VisibleFields)
+    DEFAULT_VISIBLE_FIELDS = (VisibleFields.GRADE.value,)
 
     _REGION_TO_SLUG = {
         "гомель": "gomel",
@@ -55,7 +56,7 @@ class ViewUrlState:
             visible_fields = []
         else:
             requested_fields = set(visible_fields_param.split(","))
-            visible_fields = [field for field in cls.DEFAULT_VISIBLE_FIELDS
+            visible_fields = [field for field in cls.SUPPORTED_VISIBLE_FIELDS
                               if field in requested_fields]
             if not visible_fields:
                 visible_fields = list(cls.DEFAULT_VISIBLE_FIELDS)
@@ -74,7 +75,7 @@ class ViewUrlState:
             visible_fields = cls.DEFAULT_VISIBLE_FIELDS
         elif isinstance(visible_fields, str):
             visible_fields = visible_fields.split(",")
-        visible_fields = [field for field in cls.DEFAULT_VISIBLE_FIELDS
+        visible_fields = [field for field in cls.SUPPORTED_VISIBLE_FIELDS
                           if field in set(visible_fields)]
 
         return "?" + urlencode({

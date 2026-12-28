@@ -64,6 +64,7 @@ class ComponentIds(Enum):
 
 
 class VisibleFields(Enum):
+    DL_ID = "dl_id"
     NICK_NAME = "nick_name"
     LAST_ROUND = "last_round"
     SCHOOL_NAME = "school_name"
