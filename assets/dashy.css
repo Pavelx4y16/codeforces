@@ -261,10 +261,7 @@ ________________
 .appLayout {
   position: relative;
   min-height: 100vh;
-}
-.appLayout > :not(.snowOverlay) {
-  position: relative;
-  z-index: 1;
+  isolation: isolate;
 }
 .winterTheme {
   background: linear-gradient(180deg, #17324d 0%, #28516f 58%, #12314b 100%);
@@ -311,7 +308,7 @@ ________________
 .snowOverlay {
   position: fixed;
   inset: 0;
-  z-index: 0;
+  z-index: -1;
   overflow: hidden;
   pointer-events: none;
 }
