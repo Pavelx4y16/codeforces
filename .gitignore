@@ -132,4 +132,5 @@ dmypy.json
 *backup
 # to keep 'cities' folder untracked --- just use the following command:
 # git update-index --assume-unchanged codeforces/resources/cities/*
+codeforces/resources/layout_settings.json
 *just*

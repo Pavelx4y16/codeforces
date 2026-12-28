@@ -41,6 +41,7 @@ class Student:
     HEADERS = ("Рейтинг", "Город", "Фамилия", "Имя", "Никнейм", "Класс", "Учебное заведение", "Последний раунд", "Дата",
                "Количество раундов", "DL_ID")
     view_nick_name = True
+    view_dl_id = True
     view_grade_attributes = True
     view_school_attributes = True
     view_last_round_attributes = True  # make 'last_round' name visible
@@ -95,7 +96,10 @@ class Student:
 
     def display(self) -> dict:
         attributes = {
-            StudentFields.DL_ID: self.dl_id,
+            StudentFields.DL_ID: html.A(
+                self.dl_id,
+                href=f"https://dl.gsu.by/report.asp?id={self.dl_id}"
+            ) if self.dl_id else self.dl_id,
             StudentFields.RATING: self.rating,
         }
         if self.view_city_name:

@@ -67,7 +67,7 @@ def invoke_sort_order_callback(app, active_id, search, sort):
 
 def test_parse_view_url():
     assert ViewUrlState.parse("?region=mozyr&sort=fio&order=asc") == \
-           ("мозырь", "fio", "asc", ["nick_name", "last_round", "school_name", "grade"])
+           ("мозырь", "fio", "asc", ["grade"])
 
 
 def test_parse_view_url_restores_visible_fields():
@@ -81,13 +81,17 @@ def test_parse_view_url_uses_sort_specific_default_order():
         assert ViewUrlState.parse(f"?sort={sort}")[2] == "desc"
 
 
+def test_parse_view_url_uses_rating_desc_and_grade_as_defaults():
+    assert ViewUrlState.parse("") == ("гомель", "rating", "desc", ["grade"])
+
+
 def test_parse_view_url_preserves_no_visible_fields():
     assert ViewUrlState.parse("?fields=") == ("гомель", "rating", "desc", [])
 
 
 def test_parse_view_url_uses_defaults_for_unknown_values():
     assert ViewUrlState.parse("?region=unknown&sort=unknown&order=unknown&fields=unknown") == \
-           ("гомель", "rating", "desc", ["nick_name", "last_round", "school_name", "grade"])
+           ("гомель", "rating", "desc", ["grade"])
 
 
 def test_build_view_url_uses_stable_slugs():

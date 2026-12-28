@@ -25,7 +25,10 @@ def _smallest_available_dl_id(db_client):
 
 
 def _table_fields(adding_student=False):
-    fields = [StudentFields.DL_ID, StudentFields.RATING]
+    fields = []
+    if Student.view_dl_id or adding_student:
+        fields.append(StudentFields.DL_ID)
+    fields.append(StudentFields.RATING)
     if Student.view_city_name:
         fields.append(StudentFields.CITY_NAME)
     fields += [StudentFields.LAST_NAME, StudentFields.FIRST_NAME]

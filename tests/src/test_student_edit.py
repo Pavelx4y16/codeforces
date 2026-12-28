@@ -9,6 +9,7 @@ from codeforces.src.database.data_classes import Student
 from codeforces.src.controllers import controllers
 from codeforces.src.codeforces_api.api import ContestUpdateResult
 from codeforces.src.utils.dash_utils import ComponentIds, SortOrder, VisibleFields
+from codeforces.src.utils import layout_settings
 from codeforces.src.views.admin_panel import create_admin_panel
 from codeforces.src.views.city_table import create_students_table
 from codeforces.src.views.layout import create_layout
@@ -209,28 +210,30 @@ def test_students_table_hides_edit_action_for_public_view(tmp_path):
     assert "Никнейм" in [header.children for header in table.children[0].children.children]
 
 
-def test_additional_fields_visibility_checklist_has_all_four_options():
+def test_additional_fields_visibility_checklist_has_all_five_options():
     layout = create_layout()
     controls = layout.children[2]
-    visibility_block = controls.children[1]
-    checklist = visibility_block.children[1]
+    visibility_menu = controls.children[1]
+    visibility_block = visibility_menu.children[1]
+    checklist = visibility_block.children[0]
 
-    assert visibility_block.children[0].children == "Видимость дополнительных полей"
+    assert visibility_menu.children[0].children == "Видимость дополнительных полей"
     assert checklist.id == ComponentIds.ADDITIONAL_FIELDS_VISIBILITY.value
-    assert checklist.value == [field.value for field in VisibleFields]
+    assert checklist.value == [VisibleFields.GRADE.value]
     assert [option["label"] for option in checklist.options] == [
-        "Никнейм", "Последний раунд", "Учебное заведение", "Класс"
+        "DL_ID", "Никнейм", "Последний раунд", "Учебное заведение", "Класс"
     ]
 
 
 def test_sorting_controls_have_field_and_direction_options():
     layout = create_layout()
     controls = layout.children[2]
-    sorting_block = controls.children[0]
-    field_selector = sorting_block.children[1]
-    direction_selector = sorting_block.children[3]
+    sorting_menu = controls.children[0]
+    sorting_block = sorting_menu.children[1]
+    field_selector = sorting_block.children[0]
+    direction_selector = sorting_block.children[2]
 
-    assert sorting_block.children[0].children == "Сортировка"
+    assert sorting_menu.children[0].children == "Сортировка"
     assert field_selector.id == ComponentIds.SORT_MENU.value
     assert [option["label"] for option in field_selector.options] == [
         "Рейтинг", "ФИО", "Класс", "Дата последнего участия", "Количество раундов"
@@ -262,12 +265,14 @@ def test_table_sorting_respects_ascending_and_descending_order(tmp_path):
 def test_additional_fields_visibility_controls_columns_independently(tmp_path):
     previous_values = (
         Student.view_nick_name,
+        Student.view_dl_id,
         Student.view_last_round_attributes,
         Student.view_school_attributes,
         Student.view_grade_attributes,
     )
     try:
         Student.view_nick_name = True
+        Student.view_dl_id = False
         Student.view_last_round_attributes = False
         Student.view_school_attributes = False
         Student.view_grade_attributes = True
@@ -277,11 +282,13 @@ def test_additional_fields_visibility_controls_columns_independently(tmp_path):
         headers = [header.children for header in table.children[0].children.children]
 
         assert "Никнейм" in headers
+        assert "DL_ID" not in headers
         assert "Класс" in headers
         assert "Последний раунд" not in headers
         assert "Учебное заведение" not in headers
     finally:
         (Student.view_nick_name,
+         Student.view_dl_id,
          Student.view_last_round_attributes,
          Student.view_school_attributes,
          Student.view_grade_attributes) = previous_values
@@ -434,9 +441,12 @@ def test_top_control_blocks_are_ordered_left_to_right():
     controls = layout.children[2]
 
     assert [getattr(child, "className", None) for child in controls.children[:3]] == [
-        "sortControls", "additionalFieldsVisibility", None
+        "controlMenuDetails", "controlMenuDetails", "controlMenuDetails adminKeyDetails"
     ]
-    assert controls.children[2].id == ComponentIds.ADMIN_PANEL.value
+    assert controls.children[0].children[0].children == "Сортировка"
+    assert controls.children[1].children[0].children == "Видимость дополнительных полей"
+    assert controls.children[2].children[0].children == "Ключ для админа"
+    assert controls.children[3].id == ComponentIds.ADMIN_PANEL.value
 
 
 def test_version_info_is_hidden_until_admin_mode_is_enabled():
@@ -465,12 +475,17 @@ def test_version_info_is_hidden_until_admin_mode_is_enabled():
                output.component_property == "style" for output in outputs)
     assert any(output.component_id == ComponentIds.WINTER_LAYOUT_SWITCHER.value and
                output.component_property == "style" for output in outputs)
+    assert any(output.component_id == ComponentIds.WINTER_LAYOUT_SWITCHER.value and
+               output.component_property == "value" for output in outputs)
 
 
-def test_winter_layout_switcher_controls_the_snow_overlay():
+def test_winter_layout_switcher_controls_the_snow_overlay(monkeypatch):
     app = Dash(__name__)
     app.layout = html.Div()
     controllers.register_callbacks(app)
+    saved_values = []
+    monkeypatch.setattr(controllers, "set_winter_layout_enabled",
+                        lambda enabled: saved_values.append(enabled) or enabled)
 
     callback = next(callback for callback_key, callback in app.callback_map.items()
                     if ComponentIds.SNOW_OVERLAY.value in callback_key)
@@ -510,6 +525,7 @@ def test_winter_layout_switcher_controls_the_snow_overlay():
     normal_response = switch_layout([])
     assert normal_response[ComponentIds.SNOW_OVERLAY.value] == {"style": {"display": "none"}}
     assert normal_response[ComponentIds.LAYOUT.value] == {"className": "appLayout"}
+    assert saved_values == [True, False]
 
 
 def test_layout_contains_a_non_interactive_new_year_snow_overlay():
@@ -523,6 +539,25 @@ def test_layout_contains_a_non_interactive_new_year_snow_overlay():
         "snowLayer snowLayerMiddle",
         "snowLayer snowLayerFar",
     ]
+
+
+def test_winter_layout_preference_is_persisted_and_used_on_page_load(monkeypatch, tmp_path):
+    settings_path = tmp_path / "layout_settings.json"
+    monkeypatch.setattr(layout_settings.settings, "layout_settings_path", settings_path)
+
+    assert layout_settings.get_winter_layout_enabled() is True
+    layout_settings.set_winter_layout_enabled(False)
+
+    layout = create_layout()
+    winter_switcher = next(child for child in layout.children
+                           if getattr(child, "id", None) == ComponentIds.WINTER_LAYOUT_SWITCHER.value)
+    snow_overlay = next(child for child in layout.children
+                        if getattr(child, "className", None) == "snowOverlay")
+
+    assert layout_settings.get_winter_layout_enabled() is False
+    assert layout.className == "appLayout"
+    assert winter_switcher.value == []
+    assert snow_overlay.style == {"display": "none"}
 
 
 def test_row_edit_and_delete_actions_are_inputs_for_the_students_table_callback():

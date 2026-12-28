@@ -9,6 +9,7 @@ from codeforces.src.codeforces_api.api import CodeForcesApi, format_exception
 from codeforces.src.database.data_base import DbClient
 from codeforces.src.database.data_classes import Student
 from codeforces.src.utils.dash_utils import show_panel, hide_panel, ComponentIds, VisibleFields
+from codeforces.src.utils.layout_settings import get_winter_layout_enabled, set_winter_layout_enabled
 from codeforces.src.utils.update_status import ContestUpdateStatus
 from codeforces.src.utils.url_state import ViewUrlState
 from codeforces.src.utils.utils import normalize_dl_id
@@ -20,7 +21,7 @@ codeforces_client = CodeForcesApi()
 contest_update_status = ContestUpdateStatus()
 contest_update_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="contest-update")
 codeforces_client.attach(contest_update_status)
-DEFAULT_VISIBLE_FIELDS = {field.value for field in VisibleFields}
+DEFAULT_VISIBLE_FIELDS = set(ViewUrlState.DEFAULT_VISIBLE_FIELDS)
 
 
 def _combine_fio(last_name, first_name):
@@ -71,6 +72,7 @@ def _set_visible_fields(visible_fields):
     else:
         visible_fields = set(visible_fields)
     Student.view_nick_name = VisibleFields.NICK_NAME.value in visible_fields
+    Student.view_dl_id = VisibleFields.DL_ID.value in visible_fields
     Student.view_last_round_attributes = VisibleFields.LAST_ROUND.value in visible_fields
     Student.view_school_attributes = VisibleFields.SCHOOL_NAME.value in visible_fields
     Student.view_grade_attributes = VisibleFields.GRADE.value in visible_fields
@@ -141,20 +143,24 @@ def register_callbacks(app):
     @app.callback(Output(component_id=ComponentIds.ADMIN_PANEL.value, component_property='style'),
                   Output(component_id=ComponentIds.VERSION_INFO.value, component_property='style'),
                   Output(component_id=ComponentIds.WINTER_LAYOUT_SWITCHER.value, component_property='style'),
+                  Output(component_id=ComponentIds.WINTER_LAYOUT_SWITCHER.value, component_property='value'),
                   State(ComponentIds.PASSWORD_INPUT.value, 'value'),
                   Input(ComponentIds.PASSWORD_BUTTON.value, 'n_clicks'),
                   prevent_initial_call=True)
     def show_admin_panel(password, *args, **kwargs):
+        winter_value = ['winter'] if get_winter_layout_enabled() else []
         if password == open('getpass.txt').read():
-            return show_panel(), show_panel(), show_panel()
-        return hide_panel(), hide_panel(), hide_panel()
+            return show_panel(), show_panel(), show_panel(), winter_value
+        return hide_panel(), hide_panel(), hide_panel(), winter_value
 
     @app.callback(Output(ComponentIds.SNOW_OVERLAY.value, 'style'),
                   Output(ComponentIds.LAYOUT.value, 'className'),
                   Input(ComponentIds.WINTER_LAYOUT_SWITCHER.value, 'value'),
                   prevent_initial_call=True)
     def toggle_winter_layout(selected_layouts):
-        if 'winter' in (selected_layouts or []):
+        winter_enabled = 'winter' in (selected_layouts or [])
+        set_winter_layout_enabled(winter_enabled)
+        if winter_enabled:
             return show_panel(), "appLayout winterTheme"
         return hide_panel(), "appLayout"
 
